@@ -79,11 +79,12 @@ android {
     }
 
     // APK file name: dropController-V3-<version>.apk (release) or dropController-V3-<version>-<build type>.apk
-    applicationVariants.all {
-        val suffix = if (buildType.name == "release") "" else "-${buildType.name}"
-        outputs.all {
-            (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "dropController-V3-$appVersionName$suffix.apk"
+    // Must be outside the android { } block for Kotlin DSL to resolve applicationVariants,
+    // buildType and outputs inside the lambda.
+    android.applicationVariants.all { variant ->
+        val suffix = if (variant.buildType.name == "release") "" else "-${variant.buildType.name}"
+        variant.outputs.all { output ->
+            output.outputFileName = "dropController-V3-$appVersionName$suffix.apk"
         }
     }
 }
