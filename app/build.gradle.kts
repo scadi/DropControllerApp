@@ -77,14 +77,15 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+}
 
-    // APK file name: dropController-V3-<version>.apk (release) or dropController-V3-<version>-<build type>.apk
-    // Must be outside the android { } block for Kotlin DSL to resolve applicationVariants,
-    // buildType and outputs inside the lambda.
-    android.applicationVariants.all { variant ->
-        val suffix = if (variant.buildType.name == "release") "" else "-${variant.buildType.name}"
-        variant.outputs.all { output ->
-            output.outputFileName = "dropController-V3-$appVersionName$suffix.apk"
+// APK file name: dropController-V3-<version>.apk (release) or dropController-V3-<version>-<build type>.apk
+// Uses the stable Variant API (AGP 9.x); the old applicationVariants API is deprecated.
+androidComponents {
+    onVariants { variant ->
+        val suffix = if (variant.buildType == "release") "" else "-${variant.buildType}"
+        variant.outputs.forEach { output ->
+            output.outputFileName.set("dropController-V3-$appVersionName$suffix.apk")
         }
     }
 }
