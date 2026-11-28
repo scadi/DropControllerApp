@@ -1,6 +1,7 @@
 package com.example.dropcontroller.fragments;
 
 import android.annotation.SuppressLint;
+import android.app.Dialog;
 import android.bluetooth.BluetoothDevice;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -23,7 +24,6 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 
 import com.example.dropcontroller.DropControllerApp;
@@ -37,6 +37,7 @@ import com.example.dropcontroller.logic.BluetoothDeviceKind;
 import com.example.dropcontroller.logic.BluetoothTransport;
 import com.example.dropcontroller.services.BleScanner;
 import com.example.dropcontroller.services.BluetoothHelper;
+import com.example.dropcontroller.views.BluetoothPickerDialog;
 import com.example.dropcontroller.views.DeviceListAdapter;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.chip.Chip;
@@ -89,7 +90,7 @@ public class SettingsFragment extends Fragment {
     private MaterialSwitch soundsSwitch;
     private MaterialButtonToggleGroup themeGroup;
 
-    private AlertDialog dialog;
+    private Dialog dialog;
     // The running search for BLE modules, if any (its dialog is the "searching" dialog)
     private BleScanner bleScanner;
 
@@ -510,14 +511,12 @@ public class SettingsFragment extends Fragment {
         DeviceListAdapter adapter = new DeviceListAdapter(requireContext(), deviceList);
 
         dismissDialog();
-        dialog = new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.bt_select_device)
-                // Runs when a device is selected (Analogous to ListPicker.AfterPicking)
-                .setAdapter(adapter, (dialog, which) -> connectTo(deviceList.get(which)))
-                // A BLE module (BT05, HM-10) is usually not paired, so it is not in the list above
-                .setNeutralButton(R.string.bt_search_ble, (dialog, which) -> startBleSearch())
-                .setNegativeButton(R.string.bt_cancel, (dialog, which) -> dialog.dismiss())
-                .show();
+        // Runs when a device is selected (Analogous to ListPicker.AfterPicking).
+        // A BLE module (BT05, HM-10) is usually not paired, so it is not in the list above:
+        // "Search BLE modules" is stacked above Cancel inside the popup.
+        dialog = BluetoothPickerDialog.showList(requireContext(), R.string.bt_select_device, adapter,
+                (parent, view, position, id) -> connectTo(deviceList.get(position)),
+                this::startBleSearch);
     }
 
     /** Remembers the entry as the device used last and connects with the transport of the entry. */
@@ -621,12 +620,8 @@ public class SettingsFragment extends Fragment {
         bleScanner = null;
         dismissDialog();
         if (found.isEmpty()) {
-            dialog = new MaterialAlertDialogBuilder(requireContext())
-                    .setTitle(R.string.bt_search_ble_title)
-                    .setMessage(R.string.bt_ble_none_found)
-                    .setPositiveButton(R.string.bt_search_ble, (d, which) -> startBleSearch())
-                    .setNegativeButton(R.string.bt_cancel, null)
-                    .show();
+            dialog = BluetoothPickerDialog.showMessage(requireContext(), R.string.bt_search_ble_title,
+                    getString(R.string.bt_ble_none_found), false, this::startBleSearch);
             return;
         }
 
@@ -642,30 +637,30 @@ public class SettingsFragment extends Fragment {
                     BluetoothTransport.BLE, key.equals(lastDevice)));
         }
         sortEntries(entries);
-        dialog = new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.bt_search_ble_title)
-                .setAdapter(new DeviceListAdapter(requireContext(), entries),
-                        (d, which) -> connectTo(entries.get(which)))
-                .setNeutralButton(R.string.bt_search_ble, (d, which) -> startBleSearch())
-                .setNegativeButton(R.string.bt_cancel, null)
-                .show();
+        dialog = BluetoothPickerDialog.showList(requireContext(), R.string.bt_search_ble_title,
+                new DeviceListAdapter(requireContext(), entries),
+                (parent, view, position, id) -> connectTo(entries.get(position)),
+                this::startBleSearch);
     }
 
     /** Explains how to pair the dropController and opens the system Bluetooth settings on request. */
     private void showNoPairedDevicesDialog() {
         dismissDialog();
-        dialog = new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.bt_no_devices_title)
-                .setMessage(R.string.bt_no_devices_message)
-                .setPositiveButton(R.string.bt_open_settings, (dialog, which) -> {
-                    try {
-                        startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
-                    } catch (ActivityNotFoundException e) {
-                        Toast.makeText(requireContext(), R.string.bt_no_paired_devices, Toast.LENGTH_LONG).show();
+        dialog = BluetoothPickerDialog.showMessage(requireContext(), R.string.bt_no_devices_title,
+                getString(R.string.bt_no_devices_message), true, new BluetoothPickerDialog.Actions() {
+                    @Override
+                    public void onSearchBle() {
+                        startBleSearch();
                     }
-                })
-                .setNeutralButton(R.string.bt_search_ble, (dialog, which) -> startBleSearch())
-                .setNegativeButton(R.string.bt_cancel, (dialog, which) -> dialog.dismiss())
-                .show();
+
+                    @Override
+                    public void onOpenBluetoothSettings() {
+                        try {
+                            startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
+                        } catch (ActivityNotFoundException e) {
+                            Toast.makeText(requireContext(), R.string.bt_no_paired_devices, Toast.LENGTH_LONG).show();
+                        }
+                    }
+                });
     }
 }
