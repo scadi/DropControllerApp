@@ -24,7 +24,6 @@ val releaseKeyPassword = signingValue("keyPassword", "DROP_KEY_PASSWORD")
 val hasReleaseSigning = releaseStoreFile != null && releaseStorePassword != null &&
         releaseKeyAlias != null && releaseKeyPassword != null
 
-
 // Single source of the app version: change only this line. versionCode is derived (major * 10000 + minor * 100 + patch)
 val appVersionName = "0.9.1"
 val appVersionCode = appVersionName.split(".").map { it.toInt() }.let { (major, minor, patch) ->
@@ -62,9 +61,6 @@ android {
         release {
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
-            } else {
-                logger.warn("Release signing is not configured (keystore.properties / DROP_* variables): " +
-                        "the release APK will be unsigned.")
             }
             isMinifyEnabled = false
             proguardFiles(
@@ -79,13 +75,28 @@ android {
     }
 }
 
-// APK file name: dropController-V3-<version>.apk (release) or dropController-V3-<version>-<build type>.apk
+// APK file name: dropController-V3-<version>.apk (release), dropController-V3-<version>-unsigned.apk (release without
+// signing data) or dropController-V3-<version>-<build type>.apk (other build types).
 // Uses the stable Variant API (AGP 9.x); the old applicationVariants API is deprecated.
 androidComponents {
     onVariants { variant ->
-        val suffix = if (variant.buildType == "release") "" else "-${variant.buildType}"
+        val suffix = when {
+            variant.buildType != "release" -> "-${variant.buildType}"
+            hasReleaseSigning -> ""
+            else -> "-unsigned"
+        }
         variant.outputs.forEach { output ->
             output.outputFileName.set("dropController-V3-$appVersionName$suffix.apk")
+        }
+    }
+}
+
+// Warn only when a release APK is really built (not on every debug build or sync)
+if (!hasReleaseSigning) {
+    gradle.taskGraph.whenReady {
+        if (allTasks.any { it.path == ":app:packageRelease" }) {
+            logger.warn("Release signing is not configured (keystore.properties / DROP_* variables): " +
+                    "the release APK will be unsigned.")
         }
     }
 }

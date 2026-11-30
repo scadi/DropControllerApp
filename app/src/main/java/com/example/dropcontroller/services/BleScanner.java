@@ -16,11 +16,12 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.example.dropcontroller.logic.BluetoothDeviceKind;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -36,7 +37,7 @@ public final class BleScanner {
     public static final long SCAN_DURATION_MS = 8_000;
 
     private static final ParcelUuid SERIAL_SERVICE = ParcelUuid.fromString("0000ffe0-0000-1000-8000-00805f9b34fb");
-    private static final String[] MODULE_NAME_PARTS = {"bt05", "hm-10", "hm10", "jdy", "ble", "dropcontroller"};
+
 
     /** A module found by the scan. */
     public static final class Found {
@@ -207,16 +208,7 @@ public final class BleScanner {
         if (services != null && services.contains(SERIAL_SERVICE)) {
             return true;
         }
-        String name = result.getScanRecord().getDeviceName();
-        if (name == null) {
-            return false;
-        }
-        String lower = name.toLowerCase(Locale.US);
-        for (String part : MODULE_NAME_PARTS) {
-            if (lower.contains(part)) {
-                return true;
-            }
-        }
-        return false;
+        // The same name rule as the device picker uses (BT05, HM-10, JDY-xx, dropController)
+        return BluetoothDeviceKind.hasDropControllerName(result.getScanRecord().getDeviceName());
     }
 }

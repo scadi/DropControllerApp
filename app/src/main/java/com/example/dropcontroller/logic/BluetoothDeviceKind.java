@@ -47,12 +47,20 @@ public enum BluetoothDeviceKind {
     }
 
     /**
+     * @param name the device name, {@code null} if it has none
+     * @return true if the name looks like the module of a dropController (HC-05 / HC-06, BT05, HM-10, JDY-xx)
+     */
+    public static boolean hasDropControllerName(@Nullable String name) {
+        return name != null && DROP_CONTROLLER_NAME.matcher(name.trim().toLowerCase(Locale.US)).matches();
+    }
+
+    /**
      * @param name       the device name, {@code null} if it has none
      * @param majorClass the major device class, {@link #UNKNOWN_CLASS} if the device reports none
      */
     @NonNull
     public static BluetoothDeviceKind classify(@Nullable String name, int majorClass) {
-        if (name != null && DROP_CONTROLLER_NAME.matcher(name.trim().toLowerCase(Locale.US)).matches()) {
+        if (hasDropControllerName(name)) {
             return LIKELY_DROP_CONTROLLER;
         }
         switch (majorClass) {

@@ -61,14 +61,14 @@ public class StateStorage {
     }
 
     /**
-     * @param address the address of the device picked in the device list last (any text that identifies the entry)
+     * @param key the key of the device picked in the device list last (any text that identifies the entry)
      */
-    public void saveLastDevice(@NonNull String address) {
-        store.storeString(KEY_LAST_DEVICE, address);
+    public void saveLastDevice(@NonNull String key) {
+        store.storeString(KEY_LAST_DEVICE, key);
     }
 
     /**
-     * @return the address saved by {@link #saveLastDevice(String)}, or {@code null} if no device was picked yet
+     * @return the key saved by {@link #saveLastDevice(String)}, or {@code null} if no device was picked yet
      */
     @Nullable
     public String loadLastDevice() {

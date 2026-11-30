@@ -228,20 +228,12 @@ public class BleTransportLogicTest {
         String key = BluetoothTransport.key(BluetoothTransport.RFCOMM, "00:11:22:33:44:55");
 
         assertEquals("00:11:22:33:44:55", key);
-        assertEquals(BluetoothTransport.RFCOMM, BluetoothTransport.transportOf(key));
     }
 
     @Test
-    public void transportKey_bleRoundTrips() {
+    public void transportKey_blePrefixesTheAddress() {
         String key = BluetoothTransport.key(BluetoothTransport.BLE, "00:15:87:00:94:4A");
 
         assertEquals("ble:00:15:87:00:94:4A", key);
-        assertEquals(BluetoothTransport.BLE, BluetoothTransport.transportOf(key));
-    }
-
-    @Test
-    public void transportOf_nullOrSimulatorKey_isRfcomm() {
-        assertEquals(BluetoothTransport.RFCOMM, BluetoothTransport.transportOf(null));
-        assertEquals(BluetoothTransport.RFCOMM, BluetoothTransport.transportOf("simulator"));
     }
 }

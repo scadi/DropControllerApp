@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Bluetooth device picker / BLE search popup. The content scrolls; the button panel is always inside
-     the window, "Search BLE modules" is stacked above "Cancel" so it can never fall off screen. -->
+<!-- Bluetooth device picker / BLE search popup, used as the custom view of a Material alert dialog. The height
+     follows the content; when the screen is too small the middle part (message or list) shrinks and scrolls, so
+     the button panel stays inside the window. "Search BLE modules" is stacked above "Cancel". -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/dialog_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_height="wrap_content"
     android:orientation="vertical"
     android:paddingStart="24dp"
     android:paddingEnd="24dp">

@@ -166,7 +166,7 @@
     <string name="bt_search_ble">Search BLE modules</string>
     <string name="bt_search_ble_title">BLE modules</string>
     <string name="bt_searching_ble">Searching for BLE modules (BT05, HM-10)…</string>
-    <string name="bt_ble_none_found">No BLE module found. Check that the module is powered and not connected to another phone, then search again.</string>
+    <string name="bt_ble_none_found">No BLE module found. Check that the module is powered and not connected to another phone. On Android 11 and below the system Location switch must also be on. Then search again.</string>
     <string name="bt_ble_search_failed">The BLE search could not start: %1$s</string>
     <string name="bt_ble_permission_needed">Turn Bluetooth on and allow the Bluetooth permission (on Android 11 and below the location permission) to search for BLE modules.</string>
     <string name="bt_ble_signal">%1$s, signal %2$d dBm</string>
