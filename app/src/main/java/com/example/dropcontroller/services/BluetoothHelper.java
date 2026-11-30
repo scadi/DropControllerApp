@@ -24,7 +24,6 @@ import androidx.core.content.ContextCompat;
 import com.example.dropcontroller.R;
 import com.example.dropcontroller.logic.BluetoothDeviceKind;
 import com.example.dropcontroller.logic.BluetoothTransport;
-
 import com.example.dropcontroller.logic.DeviceMessage;
 import com.example.dropcontroller.logic.DeviceSimulator;
 import com.example.dropcontroller.logic.MessageFramer;
@@ -257,7 +256,6 @@ public class BluetoothHelper {
         return new BleScanner(bluetoothAdapter);
     }
 
-
     // ----------------------------------------------------
     // 2. Connection Logic (Analogous to BluetoothClient1.Connect)
     // ----------------------------------------------------
@@ -443,7 +441,6 @@ public class BluetoothHelper {
                 runBle();
                 return;
             }
-
 
             BluetoothSocket socket;
             try {

@@ -367,7 +367,7 @@ baud, so the firmware is not changed. The wire protocol is not changed either; o
 Decisions:
 - Both transports stay. The Classic path (`ConnectThread`, `RfcommLink`) is not changed; BLE is a second
   `DeviceLink` (`BleLink`) that ends in the same `BluetoothHelper.connected(...)`.
-- Transport rule (`logic/BluetoothTransport.choose`): a paired device of type LE only uses BLE; CLASSIC, DUAL and
+- Transport rule (`logic/BluetoothTransport.forPairedDevice`): a paired device of type LE only uses BLE; CLASSIC, DUAL and
   unknown types use RFCOMM; a device found by the BLE search uses BLE. No automatic fallback.
 - A BLE module is usually not paired, so the device picker has a "Search BLE modules" button that scans for a few
   seconds and lists the modules found (service `0xFFE0` or a name such as BT05 / HM-10).

@@ -13,7 +13,7 @@ Guidance for agentic coding agents working in this repository.
 - Package / applicationId: the Java package and `namespace` are `com.example.dropcontroller`; the `applicationId` is `com.scadi.dropcontrollerv3`. `minSdk` 24, `compileSdk`/`targetSdk` 36.
 - UI is View-based (XML layouts, `findViewById`). No Compose, no ViewBinding, no DI framework, no ViewModel/LiveData.
 - Build uses Gradle Kotlin DSL (`*.kts`) and a version catalog at `gradle/libs.versions.toml`. Gradle 9.6.0,
-  AGP 8.13.1. JDK 21 (JBR) is used locally.
+  AGP 9.5.1. JDK 21 (JBR) is used locally.
 - No Cursor rules, Copilot instructions, or `.editorconfig` exist. No checkstyle/spotless/PMD configured.
 
 ## Product Context (dropController V3 Android app)

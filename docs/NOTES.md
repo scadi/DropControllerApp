@@ -126,14 +126,17 @@ background for a future change.
       use the Android GATT API and have none.
 - [ ] Serial Bluetooth Terminal lost the link to the BT05 after about 3 minutes without traffic. Check whether the app
       sees the same (the log shows `GATT disconnected, status N` and `connection lost`). If it does, a periodic
-      `[AYT]` could keep the link alive; not added because the cause is unknown.
+      `[AYT]` could keep the link alive. Decision: not added before the idle test on a phone (PLAN 14.11, leave a
+      connected BT05 idle for 5+ minutes); the cause is unknown and a ping would be new behavior.
 - [ ] GATT error 133 is retried once. Xiaomi / Android 14 may need more; the log has the status of every failure.
 - [ ] No MTU request: the longest app message is 13 characters, so 20-byte packets are enough.
 - [ ] A BLE module that is already connected to another phone does not advertise, so the search does not find it.
-- [ ] The search lists modules with the service `0xFFE0` or a name with `bt05`, `hm-10`, `jdy`, `ble` or
-      `dropcontroller`; a module with another name and no service in its advertisement is not listed.
+- [ ] The search lists modules with the service `0xFFE0` or a name accepted by
+      `BluetoothDeviceKind.hasDropControllerName` (BT05, HM-10, JDY-xx, dropController; the same rule as the paired
+      device list); a module with another name and no service in its advertisement is not listed.
 - [ ] The search needs `BLUETOOTH_SCAN` (Android 12+) or the location permission (Android 11 and below, asked at
-      start). Without it the button shows a message.
+      start). Without it the button shows a message. On Android 11 and below the system Location switch must also be
+      on, or the scan finds nothing; the "no module found" text says so.
 - [ ] A BLE module paired in the system settings shows in the paired list; the app then uses BLE only if Android
       reports its type as LE only. A dual-mode module paired as DUAL is tried with RFCOMM (decision: no fallback).
 

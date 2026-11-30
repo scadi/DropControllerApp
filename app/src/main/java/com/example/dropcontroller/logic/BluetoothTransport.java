@@ -1,7 +1,6 @@
 package com.example.dropcontroller.logic;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
 /**
  * How the app talks to a device: Bluetooth Classic (RFCOMM serial port, HC-05 / HC-06) or Bluetooth Low Energy
@@ -34,11 +33,5 @@ public enum BluetoothTransport {
     @NonNull
     public static String key(@NonNull BluetoothTransport transport, @NonNull String address) {
         return transport == BLE ? BLE_KEY_PREFIX + address : address;
-    }
-
-    /** @return the transport in a saved key; a key without the BLE prefix (also an old one) is RFCOMM */
-    @NonNull
-    public static BluetoothTransport transportOf(@Nullable String key) {
-        return key != null && key.startsWith(BLE_KEY_PREFIX) ? BLE : RFCOMM;
     }
 }

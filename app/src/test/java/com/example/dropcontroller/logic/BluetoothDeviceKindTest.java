@@ -1,6 +1,7 @@
 package com.example.dropcontroller.logic;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -35,6 +36,17 @@ public class BluetoothDeviceKindTest {
                 BluetoothDeviceKind.classify("HM-10", BluetoothDeviceKind.UNKNOWN_CLASS));
         assertEquals(BluetoothDeviceKind.LIKELY_DROP_CONTROLLER,
                 BluetoothDeviceKind.classify("JDY-31-SPP", BluetoothDeviceKind.UNKNOWN_CLASS));
+    }
+
+    @Test
+    public void hasDropControllerName_matchesModulesOnly() {
+        assertTrue(BluetoothDeviceKind.hasDropControllerName("BT05"));
+        assertTrue(BluetoothDeviceKind.hasDropControllerName(" HM-10 "));
+        assertTrue(BluetoothDeviceKind.hasDropControllerName("dropController V3"));
+        assertFalse(BluetoothDeviceKind.hasDropControllerName("Tablet"));
+        assertFalse(BluetoothDeviceKind.hasDropControllerName("Cable lock"));
+        assertFalse(BluetoothDeviceKind.hasDropControllerName("Disable"));
+        assertFalse(BluetoothDeviceKind.hasDropControllerName(null));
     }
 
     @Test

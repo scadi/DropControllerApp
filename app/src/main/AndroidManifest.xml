@@ -10,13 +10,11 @@
         android:name="android.hardware.bluetooth_le"
         android:required="false" />
 
-
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <!-- Used for cancelDiscovery() before connecting and for the BLE module search; the app never derives a
          location from Bluetooth -->
-
     <uses-permission
         android:name="android.permission.BLUETOOTH_SCAN"
         android:usesPermissionFlags="neverForLocation"

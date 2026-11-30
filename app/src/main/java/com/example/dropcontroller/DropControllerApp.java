@@ -101,17 +101,17 @@ public class DropControllerApp extends Application {
     }
 
     /**
-     * @return the address of the device picked in the Settings device list last, or {@code null}
+     * @return the key of the device picked in the Settings device list last (see
+     * {@link com.example.dropcontroller.logic.BluetoothTransport#key}), or {@code null}
      */
     @Nullable
     public String getLastDevice() {
         return storage.loadLastDevice();
     }
 
-    public void setLastDevice(@NonNull String address) {
-        storage.saveLastDevice(address);
+    public void setLastDevice(@NonNull String key) {
+        storage.saveLastDevice(key);
     }
-
 
     /**
      * Applies the saved theme mode to the whole app. Open activities are recreated when the mode changes.
