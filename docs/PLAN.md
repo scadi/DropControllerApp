@@ -392,6 +392,35 @@ Steps:
 - [ ] 14.11 Manual pass on a phone with the BT05: search, connect, About shows the firmware, a sequence runs,
       `[FTS]` arrives, disconnect and reconnect, a long idle time (the terminal lost the link after about 3 minutes).
 
+## Stage 15. Project tooling: CI and repository hygiene
+Goal: a clean build in CI and a repository without per-machine files. Branch: `feature/gradle-updates-tasks`.
+
+Decisions:
+- CI runs on `ubuntu-latest` with `gradle/actions/setup-gradle` and one step, `./gradlew assembleDebug check`.
+- `.idea/` is not tracked (ignored as a whole). Files only one developer needs (V4 circuit images, `.opencode`) go to
+  `.git/info/exclude`, not to `.gitignore`. The V4 circuit image is not part of the repository (V4 is a different
+  device; the image belongs to Martyn Currey).
+- `gradlew` is executable in the git index, otherwise the Linux runner fails with "Permission denied".
+- No Gradle alias tasks: the standard tasks and `buildApks` are enough.
+- The firmware files, `firmware/README.md` and `docs/PROTOCOL.md` are not changed by this stage. A firmware build
+  script (`build.ps1` with a toolchain setup) was written and dropped from this branch: it is Windows-only and could not
+  be tried without the Arduino IDE. Bring it back as a separate change only after it was run on a machine with the IDE.
+
+Steps:
+- [x] 15.1 BLE branch (`bugfix/search-ble-button`) merged into `main`; this branch rebased on it. Its build passes.
+- [x] 15.2 CI workflow, `gradlew` mode, `.idea/` untracked, `.gitignore` cleaned up, `AGENTS.md` (AGP 9.5.3, CI).
+- [ ] 15.3 Open the pull request and check that CI is green on GitHub.
+
+Later:
+- [ ] 15.4 Decide whether to mask the MAC address and phone model in the shared `protocol.log`.
+- [ ] 15.5 JVM tests for the choice of the serial characteristic (`BleLink`) and the scan filter (`BleScanner`):
+      move the pure logic to `logic/`.
+- [ ] 15.6 Check `BleLink.writePacket`: `results.clear()` before a write can drop a late confirmation of the
+      previous packet after a timeout.
+- [ ] 15.7 Release signing: `keystore.properties`, signed `buildApks`; raise the version only after 14.11.
+- [ ] 15.8 Ask Martyn Currey about the firmware license (12.6).
+- [ ] 15.9 Firmware build script (see the decision above).
+
 ## Out of scope
 - Drop data validation (the original app has none).
 - New behavior not present in the original app.

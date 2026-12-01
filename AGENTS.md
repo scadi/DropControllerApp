@@ -13,7 +13,7 @@ Guidance for agentic coding agents working in this repository.
 - Package / applicationId: the Java package and `namespace` are `com.example.dropcontroller`; the `applicationId` is `com.scadi.dropcontrollerv3`. `minSdk` 24, `compileSdk`/`targetSdk` 36.
 - UI is View-based (XML layouts, `findViewById`). No Compose, no ViewBinding, no DI framework, no ViewModel/LiveData.
 - Build uses Gradle Kotlin DSL (`*.kts`) and a version catalog at `gradle/libs.versions.toml`. Gradle 9.6.0,
-  AGP 9.5.1. JDK 21 (JBR) is used locally.
+  AGP 9.5.3. JDK 21 (JBR) is used locally.
 - No Cursor rules, Copilot instructions, or `.editorconfig` exist. No checkstyle/spotless/PMD configured.
 
 ## Product Context (dropController V3 Android app)
@@ -172,5 +172,6 @@ app/src/main/res/              layout/, menu/, drawable/, values/, values-night/
 
 ## Workflow Tips
 - After changes, run `./gradlew assembleDebug` and `./gradlew lintDebug` at minimum; run `./gradlew testDebugUnitTest` when logic changes.
-- Do not commit `local.properties`, `.gradle/`, `build/`, `.idea/` (partially ignored), or `*.iml`.
+- CI (`.github/workflows/ci.yml`, Ubuntu) runs `./gradlew assembleDebug check` on every pull request and on pushes to `main`; run the same command locally before opening a pull request. `gradlew` must stay executable in git (`git update-index --chmod=+x gradlew`).
+- Do not commit `local.properties`, `.gradle/`, `build/`, `.idea/` (ignored as a whole), or `*.iml`. Put files that only you need (for example reference images) into `.git/info/exclude`.
 - Keep edits minimal and consistent with surrounding code; do not mass-reformat files with existing uncommitted changes.

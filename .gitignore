@@ -1,12 +1,8 @@
 *.iml
 .gradle
 /local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
+# IDE state is per machine and not shared
+/.idea
 .DS_Store
 /build
 /app/release/
@@ -22,6 +18,3 @@ local.properties
 # JVM crash dumps
 hs_err_pid*.log
 replay_pid*.log
-
-# Per-machine IDE state (selected device)
-/.idea/deploymentTargetSelector.xml
