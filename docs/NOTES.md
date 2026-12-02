@@ -187,3 +187,49 @@ background for a future change.
       the oldest whole lines. The About tab button "Communication log" shows the file, updates it while the dialog is
       open (a reload at most every 300 ms), and shares it through the `.fileprovider` FileProvider, so no storage
       permission is needed. There is no separate in-memory log any more.
+
+## Stage 16 remarks (audit of 2026-12-02)
+
+### Valve-safety table (step 16.1)
+Source: `firmware/*.ino` (`dC3_AS25006`) and the app code, read on 2026-12-02. Nothing here was tried on a device, so
+treat every row as "read from the source", not "measured". Rows 4 and 5 correct two statements of the audit report.
+
+What the firmware does that matters here:
+- `makeDrops()` is a blocking loop. It never reads the serial ports until the sequence is over, so nothing that the
+  app sends during a sequence is processed (`[OX]`, `[BYE]`, `[AYT]`, drain commands).
+- After the sequence, `sendFinishedFlag()` reads and throws away everything waiting in the USB and Bluetooth receive
+  buffers, then sends `[FTS]`. The SoftwareSerial receive buffer holds 64 bytes, so a longer burst is lost anyway.
+- Every drop valve is closed by the firmware at its own STOP time, whatever the link or the app does. The app limits
+  START and SIZE to 0..9999 ms, so STOP is at most 19998 ms; trigger STOP is capped at 20000 ms by the firmware.
+- A drain valve opened with `[O<v>1]` stays open until `[O<v>0]` or `[OX]` arrives. There is no timeout and no
+  watchdog, and the HC-06 does not tell the Arduino that the link is gone.
+- `numDrops` counts `D` messages and is reset only after `[EOD]` (`initialise()`); `S...` does not reset it. The
+  `dropCommand` array has 26 rows and there is no bounds check.
+- All pins are LOW after power-up or a reset of the Arduino.
+
+| # | Failure | Valves | What the app does now | Verdict |
+|---|---|---|---|---|
+| 1 | Link lost while a sequence runs | Close by themselves at their STOP times (at most 19.998 s) | `SequenceRunner` ends the sequence on the state change; `[FTS]` is lost | Safe. No action. |
+| 2 | Link lost or write failed while the drop data is sent (before `[EOD]`) | Nothing opens: no sequence starts | `BluetoothHelper.sendAll` keeps sending after a failed write and reports success; the runner shows ACTIVE until its timeout | Not a valve risk. The firmware keeps the partial `D` messages, so the next sequence is rejected (count mismatch, `[FTS]`, state reset). Three or more aborted attempts in a row without `[EOD]` push `numDrops` past 25 and write outside `dropCommand` (firmware defect, not editable here). App fix: 16.4. Reconnect cleanup: question 16.14. |
+| 3 | BLE write timeout | Same as row 2 | A late confirmation can be taken for the next packet (`BleLink.writePacket`, 15.6) | App fix: 16.5. |
+| 4 | Drain command or `[OX]` sent while a sequence runs | Unchanged: the command is not read, and it is thrown away at the end | `DrainFragment` allows it; `onPause` always sends `[OX]` | Corrects the audit: `[OX]` does not interrupt the drops, it is lost. The app can not stop a running sequence. The risk is a false picture: the switch shows open, the valve did not open. App fix: 16.3 (disable the controls while a sequence runs). |
+| 5 | Drain valve open and the link is lost, the phone is switched off or the app dies | **Stays open until a close command or power-off** | `onPause` sends `[OX]` while the link is up. After a loss `onStateChanged` clears the switches without any message to the user. After a reconnect `onResume` clears them again and sends nothing, so the screen says "closed" while the valve may still be open | The only real valve hazard found. App fix: 16.3 (remember "a valve may be open" outside the fragment, tell the user, close on reconnect after the decision 16.14). |
+| 6 | Loop Page in the background, screen off | The sequence already sent runs to its end; the next one is never sent | The TIMER countdown is a `Handler` callback; nothing keeps the screen or the CPU on | No valve risk. The loop can stop silently, which ruins an unattended session. Audit item 1 stays a high priority for the function, not for safety. App fix: 16.2. |
+| 7 | App killed during a loop | Same as row 6 | The loop ends without a message | Same as row 6. |
+| 8 | Arduino power loss or reset | All pins LOW | The link is lost, see row 1 | Safe. |
+| 9 | Reconnect while the device still runs a sequence | Unchanged | `[HELLO]` and `[VERSION]` are sent at once; the device throws them away. A new START is possible and its data is mostly lost the same way; the runner waits for its timeout | Harmless but confusing. Inferred only; check on a device (16.13). |
+
+Consequence for the plan: the order of batch A is 16.3, 16.4, 16.5, 16.6, 16.2.
+
+### Baseline for stage 16 (step 16.0)
+- `./gradlew check --rerun-tasks` finished three times today: 47 s (started in the background with `--info`, log in
+  `build/audit/check-rerun.log`), 36 s and 98 s (piped through `tail`, fresh daemon). The 15-minute hang of the first
+  attempt did not come back and its cause is unknown. After that timeout `./gradlew --status` showed one daemon still
+  BUSY, so it was a real stall and not a lost output line. If it comes back: start the build in the background with
+  `--info`, read the log to see the last task, and take a `jstack` of the daemon before stopping it.
+- `./gradlew` in Git Bash prints `xargs: environment is too large for exec`. It is harmless (the builds succeed); the
+  cause is the very long PATH of this machine.
+- `check` runs lint and the JVM tests only: 211 tests in 17 classes, 0 failures; lint 0 errors, 2 warnings
+  (`OldTargetApi`, `GradleDependency` for `compileSdk` 36 with 37 available). `androidTest` is not part of `check`.
+- GitHub Actions: two runs exist, CI#1 (pull request #10) and CI#2 (push of `6303912` to `main`), both green, about
+  2m50s each. The commits of stage 16 are local and not pushed yet, so CI has not seen them.

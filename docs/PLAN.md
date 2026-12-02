@@ -409,7 +409,8 @@ Decisions:
 Steps:
 - [x] 15.1 BLE branch (`bugfix/search-ble-button`) merged into `main`; this branch rebased on it. Its build passes.
 - [x] 15.2 CI workflow, `gradlew` mode, `.idea/` untracked, `.gitignore` cleaned up, `AGENTS.md` (AGP 9.5.3, CI).
-- [ ] 15.3 Open the pull request and check that CI is green on GitHub.
+- [x] 15.3 Open the pull request and check that CI is green on GitHub. Pull request #10 and the push of `6303912` to
+      `main` both ran CI (CI#1, CI#2) and are green (seen on the GitHub Actions page on 2026-12-02).
 
 Later:
 - [ ] 15.4 Decide whether to mask the MAC address and phone model in the shared `protocol.log`.
@@ -422,9 +423,9 @@ Later:
 - [ ] 15.9 Firmware build script (see the decision above).
 
 ## Stage 16. Fixes from the audit of 2026-12-02
-Baseline: `assembleDebug`, `lintDebug` (0 errors, 2 warnings: `OldTargetApi`, `GradleDependency`) and
-`testDebugUnitTest` (211 tests) pass. `check --rerun-tasks` did not finish in 15 minutes. The `androidTest` classes
-have never been run. The findings come from reading the code; none was reproduced yet.
+Baseline: `./gradlew check --rerun-tasks` passes (211 JVM tests, lint 0 errors and 2 warnings: `OldTargetApi`,
+`GradleDependency`); CI is green on `main`. The `androidTest` classes have never been run. The findings come from
+reading the code; none was reproduced yet. Details: "Stage 16 remarks" in `docs/NOTES.md`.
 
 Verification policy (a compromise between cost and confidence):
 - Plain Java (`logic/`, `config/`, `data/`): write a failing JVM test first, then the fix, then show it green.
@@ -443,19 +444,28 @@ Verification policy (a compromise between cost and confidence):
 - Do not change message formats and do not edit `firmware/`.
 
 Steps:
-- [ ] 16.0 Find out why `./gradlew check --rerun-tasks` hangs (run it with `--info`, see which task stalls, compare
-      with the CI run). Record the baseline numbers above in the pull request description.
-- [ ] 16.1 Valve-safety table in `docs/NOTES.md`: for each failure (link lost mid-sequence, half-sent drop data, write
-      timeout, Loop Page in the background, screen off, Drain tab left, app killed) write what the valves do, what
-      the app does and what the firmware does. Use `firmware/` and `docs/PROTOCOL.md` as sources.
+- [x] 16.0 Why `./gradlew check --rerun-tasks` hung: not reproduced. It finished three times (36-98 s) and the baseline
+      above is recorded. The first stall is unexplained; what to do if it comes back is in `docs/NOTES.md`.
+      Left: put the baseline numbers into the pull request description.
+- [x] 16.1 Valve-safety table in `docs/NOTES.md` (read from the firmware sources, not measured). Findings that change
+      this plan: a running sequence cannot be stopped or interrupted from the app (the firmware does not read the
+      serial ports during `makeDrops()`), so the old wording of 16.3 was wrong; the real valve hazard is a drain
+      valve left open after a lost link, because the firmware has no timeout.
 
-Batch A, device behavior (do first, in this order):
+Batch A, device behavior. Order of work: 16.3, 16.4, 16.5, 16.6, 16.2 (valve safety first, then the write path, then
+the Loop Page):
 - [ ] 16.2 Loop Page: `android:keepScreenOn` in `activity_loop.xml`; add `uiMode|fontScale|locale|layoutDirection|
       density|smallestScreenSize` to `configChanges`; `launchMode="singleTop"` or a disabled START button after the
       first tap (two pages can open); `onSendSequence` tells "sequence already running" apart from "not connected".
       Files: `LoopActivity`, `DropsFragment.java:427`, manifest.
-- [ ] 16.3 Drain tab: send `[OX]` in `onPause` only when a valve is open; disable the switches and CLOSE ALL while
-      `SequenceRunner.isActive()`.
+- [ ] 16.3 Drain tab and open valves (the one real valve hazard, table row 5):
+      - keep "a valve may be open" in shared state (for example in `DeviceSession` or a small `logic/` class with a JVM
+        test), not in the fragment: set when `[O<v>1]` is sent, cleared when `[O<v>0]` / `[OX]` was written;
+      - when the link is lost while it is set, tell the user (dialog or persistent message: "Valve N may still be
+        open. Reconnect and press CLOSE ALL, or switch the device off"); do not clear the switches silently;
+      - the switches and CLOSE ALL are disabled while `SequenceRunner.isActive()` (drain commands are lost then);
+      - `[OX]` in `onPause` stays (it is cheap and the link is up); it is not a fix for the hazard.
+      Whether to send `[OX]` after every connect is question 16.14.
 - [ ] 16.4 Failed write: `ConnectedThread.write` reports success; `sendAll` stops at the first failure and tells
       `SequenceRunner`, which ends the sequence with an error instead of waiting for `[FTS]`. Keep the decision in a
       small `logic/` class so it has a JVM test.
@@ -480,6 +490,14 @@ Batch B, release and robustness:
       `DeltaTest.appSettings_resetToDefaults_restoresDefaults` expects that. Change: remove `soundsOn = true;` and the
       Javadoc sentence that names only the theme, change the test to keep Sounds, and update `AGENTS.md` (Settings:
       Sounds and theme are device preferences kept by RESET) and the RESET line of stage 2.
+- [ ] 16.14 Question for the user (no code before the answer): after every connect, should the app send `[OX]` right
+      after `[HELLO]`? It uses an existing message, so no format changes, and it closes a drain valve left open by a
+      lost link. Cost: it is thrown away if the device still runs a sequence, and a user who connects on purpose to a
+      running drain test would see the valve close. Related, not part of this question: after an aborted sequence
+      (table row 2) the firmware keeps partial data; sending `[EOD]` to clean it could start a full sequence if only
+      `[EOD]` was missing, so do not add it without a decision.
+- [ ] 16.15 Tell Martyn Currey about the firmware observations of the valve-safety table (no timeout for a drain valve,
+      `numDrops` not reset by `S...`, `dropCommand` has no bounds check). `firmware/` stays unchanged.
 - [ ] 16.12 Run `androidTest` once on one emulator (`LogDialogsSmokeTest` has never run) and note the result here.
 - [ ] 16.13 Update `AGENTS.md` and this file; manual pass on a device for batch A (Loop Page with the screen off,
       Drain tab, a disconnect during a sequence), together with 14.11.
