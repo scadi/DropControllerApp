@@ -416,10 +416,81 @@ Later:
 - [ ] 15.5 JVM tests for the choice of the serial characteristic (`BleLink`) and the scan filter (`BleScanner`):
       move the pure logic to `logic/`.
 - [ ] 15.6 Check `BleLink.writePacket`: `results.clear()` before a write can drop a late confirmation of the
-      previous packet after a timeout.
+      previous packet after a timeout. Confirmed by the audit of 2026-12-02; moved to 16.5.
 - [ ] 15.7 Release signing: `keystore.properties`, signed `buildApks`; raise the version only after 14.11.
 - [ ] 15.8 Ask Martyn Currey about the firmware license (12.6).
 - [ ] 15.9 Firmware build script (see the decision above).
+
+## Stage 16. Fixes from the audit of 2026-12-02
+Baseline: `assembleDebug`, `lintDebug` (0 errors, 2 warnings: `OldTargetApi`, `GradleDependency`) and
+`testDebugUnitTest` (211 tests) pass. `check --rerun-tasks` did not finish in 15 minutes. The `androidTest` classes
+have never been run. The findings come from reading the code; none was reproduced yet.
+
+Verification policy (a compromise between cost and confidence):
+- Plain Java (`logic/`, `config/`, `data/`): write a failing JVM test first, then the fix, then show it green.
+- Android-only code (no mocking library, no Robolectric): extract the decision into `logic/` when it is small and
+  testable; otherwise describe a manual repro (steps, expected, observed before and after) in the commit message.
+- One commit per finding (or per closely related group). Before each commit run
+  `./gradlew assembleDebug lintDebug testDebugUnitTest`. The test count must not drop below 211 and lint must not
+  get new warnings.
+- CI (`.github/workflows/ci.yml`) must be green on GitHub for the pull request; put the run link in the description.
+- A short valve-safety table (step 16.1) decides the order of the fixes.
+- Real `protocol.log` files from a device do not exist yet. When they appear (HC-06 and BT05), replay them in a JVM
+  test; until then the `DeviceSimulator` and the firmware sources are the reference.
+- Not done now (revisit before the Play release, stage 12): mutation testing, fuzzing, JaCoCo, SpotBugs, a
+  multi-API emulator matrix, a second independent reviewer, dependency and secret scanning.
+- Behavior questions are not decided silently; they go to the user (16.11 was decided on 2026-12-02).
+- Do not change message formats and do not edit `firmware/`.
+
+Steps:
+- [ ] 16.0 Find out why `./gradlew check --rerun-tasks` hangs (run it with `--info`, see which task stalls, compare
+      with the CI run). Record the baseline numbers above in the pull request description.
+- [ ] 16.1 Valve-safety table in `docs/NOTES.md`: for each failure (link lost mid-sequence, half-sent drop data, write
+      timeout, Loop Page in the background, screen off, Drain tab left, app killed) write what the valves do, what
+      the app does and what the firmware does. Use `firmware/` and `docs/PROTOCOL.md` as sources.
+
+Batch A, device behavior (do first, in this order):
+- [ ] 16.2 Loop Page: `android:keepScreenOn` in `activity_loop.xml`; add `uiMode|fontScale|locale|layoutDirection|
+      density|smallestScreenSize` to `configChanges`; `launchMode="singleTop"` or a disabled START button after the
+      first tap (two pages can open); `onSendSequence` tells "sequence already running" apart from "not connected".
+      Files: `LoopActivity`, `DropsFragment.java:427`, manifest.
+- [ ] 16.3 Drain tab: send `[OX]` in `onPause` only when a valve is open; disable the switches and CLOSE ALL while
+      `SequenceRunner.isActive()`.
+- [ ] 16.4 Failed write: `ConnectedThread.write` reports success; `sendAll` stops at the first failure and tells
+      `SequenceRunner`, which ends the sequence with an error instead of waiting for `[FTS]`. Keep the decision in a
+      small `logic/` class so it has a JVM test.
+- [ ] 16.5 `BleLink.writePacket` (15.6): remove `results.clear()`; after a write timeout close the link, so a late
+      confirmation cannot be taken for the next packet. Put the "write in flight" rule in `logic/` if possible.
+- [ ] 16.6 `BluetoothHelper.disconnect()`: `closing.cancel()` waits behind a blocked write in the single write
+      executor. Close the socket outside that queue (a short watchdog on the main handler).
+
+Batch B, release and robustness:
+- [ ] 16.7 Manifest and backup: `uses-feature` `android.hardware.location` and `android.hardware.location.gps` with
+      `required="false"`; exclude `logs/` in `backup_rules.xml` and `data_extraction_rules.xml` (remove the `TODO`);
+      decide whether the last device is restored on a new phone. Check the merged manifest of `assembleRelease`.
+- [ ] 16.8 `MainActivity`: request Bluetooth permissions only when `savedInstanceState == null`; empty
+      `grantResults` means cancelled (no "granted" toast).
+- [ ] 16.9 `DropsFragment`: keep the overwrite confirmation dialog in a field and dismiss it in `onDestroyView`.
+- [ ] 16.10 Small fixes, each with a JVM test where the code is plain Java: `PresetRepository.rename` for an unknown
+      id; `ProtocolFileLog.clear()` creates `logs/`; a newline in a received payload; `getBondedDevices()` null;
+      `cancelDiscovery()` in its own `try`; the `connected` event and state set before `thread.start()`;
+      `DeviceSimulator` on `S` must not reset the counters (the firmware does not).
+- [ ] 16.11 RESET keeps the Sounds switch (decided by the user on 2026-12-02), like the theme and the last device.
+      Today `AppSettings.resetToDefaults()` sets it to `true` and
+      `DeltaTest.appSettings_resetToDefaults_restoresDefaults` expects that. Change: remove `soundsOn = true;` and the
+      Javadoc sentence that names only the theme, change the test to keep Sounds, and update `AGENTS.md` (Settings:
+      Sounds and theme are device preferences kept by RESET) and the RESET line of stage 2.
+- [ ] 16.12 Run `androidTest` once on one emulator (`LogDialogsSmokeTest` has never run) and note the result here.
+- [ ] 16.13 Update `AGENTS.md` and this file; manual pass on a device for batch A (Loop Page with the screen off,
+      Drain tab, a disconnect during a sequence), together with 14.11.
+
+Backlog (not scheduled, only if time allows): `BleScanner` name from the scan response, location service check on
+API 30 and below, `strings.xml` for scanner failure reasons; `ByteQueueInputStream.close()` clears the queue;
+`PresetJson` `optInt` / `null` handling on Android and surrogate pairs in names; `PresetRepository.importAll`
+repeated reads and batched preference writes; Sounds and theme keys written inside every preset; `ToneGenerator`
+release; `dropViews` / `dropRows` cleanup; connection error toast on Graph and About; communication log dialog on
+rotation; accessibility of `GraphCanvasView` and the number-of-drops row; dead `Limits.MAX_STOP_MS`; import group in
+`DropControllerApp`; `ACCESS_FINE_LOCATION` requested lazily.
 
 ## Out of scope
 - Drop data validation (the original app has none).
