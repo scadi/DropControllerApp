@@ -53,7 +53,7 @@ Status legend: `[ ]` todo, `[x]` done.
 - [x] Trigger pulse times (ms, default 50) for camera and flashes.
 - [x] Camera and flash 1-3 enable switches.
 - [x] Sounds on/off.
-- [x] RESET: restore all settings and drop data to defaults.
+- [x] RESET: restore all settings and drop data to defaults (Sounds, theme and the last device are kept).
 
 ## Stage 3. Drops tab
 - [x] Per-drop rows: SOL, START, START delta, SIZE, SIZE delta; only the selected number of drops is active.
@@ -485,11 +485,9 @@ Batch B, release and robustness:
       id; `ProtocolFileLog.clear()` creates `logs/`; a newline in a received payload; `getBondedDevices()` null;
       `cancelDiscovery()` in its own `try`; the `connected` event and state set before `thread.start()`;
       `DeviceSimulator` on `S` must not reset the counters (the firmware does not).
-- [ ] 16.11 RESET keeps the Sounds switch (decided by the user on 2026-12-02), like the theme and the last device.
-      Today `AppSettings.resetToDefaults()` sets it to `true` and
-      `DeltaTest.appSettings_resetToDefaults_restoresDefaults` expects that. Change: remove `soundsOn = true;` and the
-      Javadoc sentence that names only the theme, change the test to keep Sounds, and update `AGENTS.md` (Settings:
-      Sounds and theme are device preferences kept by RESET) and the RESET line of stage 2.
+- [x] 16.11 RESET keeps the Sounds switch (decided by the user on 2026-12-02), like the theme and the last device.
+      `AppSettings.resetToDefaults()` no longer sets Sounds; `DeltaTest.appSettings_resetToDefaults_keepsSoundsSwitch`
+      failed before the fix; `AGENTS.md` says that Sounds and theme are kept by RESET.
 - [ ] 16.14 Question for the user (no code before the answer): after every connect, should the app send `[OX]` right
       after `[HELLO]`? It uses an existing message, so no format changes, and it closes a drain valve left open by a
       lost link. Cost: it is thrown away if the device still runs a sequence, and a user who connects on purpose to a

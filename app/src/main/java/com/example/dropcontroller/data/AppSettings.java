@@ -90,8 +90,8 @@ public class AppSettings {
     }
 
     /**
-     * Restores the defaults of the app settings. The theme is kept: it is a device preference, and switching it
-     * on RESET would be a surprise.
+     * Restores the defaults of the app settings. The theme and the Sounds switch are kept: they are device
+     * preferences, and switching them on RESET would be a surprise.
      */
     public void resetToDefaults() {
         numDrops = DEFAULT_NUM_DROPS;
@@ -100,7 +100,6 @@ public class AppSettings {
         waitSeconds = DEFAULT_WAIT_SECONDS;
         cameraPulseMs = DEFAULT_PULSE_MS;
         flashPulseMs = DEFAULT_PULSE_MS;
-        soundsOn = true;
     }
 
     /**

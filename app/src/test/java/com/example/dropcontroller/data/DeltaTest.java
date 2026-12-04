@@ -166,12 +166,24 @@ public class DeltaTest {
     }
 
     @Test
+    public void appSettings_resetToDefaults_keepsSoundsSwitch() {
+        AppSettings settings = new AppSettings();
+        settings.setSoundsOn(false);
+
+        settings.resetToDefaults();
+
+        assertFalse(settings.isSoundsOn());
+    }
+
+    @Test
     public void appSettings_resetToDefaults_restoresDefaults() {
         AppSettings settings = new AppSettings();
         settings.setNumDrops(5);
         settings.setLoopModeOn(true);
         settings.setDelayMethod(LoopDelayMethod.BUTTON);
-        settings.setSoundsOn(false);
+        settings.setWaitSeconds(77);
+        settings.setCameraPulseMs(120);
+        settings.setFlashPulseMs(130);
 
         settings.resetToDefaults();
 
