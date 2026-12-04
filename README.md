@@ -9,6 +9,9 @@ This app is a replacement for the original dropController V3 Android app. It is 
 This project is a rewrite of the original dropController Android app (made with MIT App Inventor) as a maintainable
 native Java app. The behavior of the original app is the reference.
 
+The app works with a standard HC-05 / HC-06 module (Bluetooth Classic) and with a BLE UART module such as the BT05
+or HM-10 (found with the "Search BLE modules" button of the device picker).
+
 ## Original project
 
 - Website: <https://www.dropcontroller.com/>
@@ -29,7 +32,8 @@ covered by that license (see [firmware/README.md](firmware/README.md)).
 ## Features
 
 - **Connection**: pick the paired controller from the list of paired Bluetooth devices (pair it in the system
-  settings first). The Settings tab shows the connection state.
+  settings first, PIN 1234), or search for a BLE module. The last used device is listed first. The Settings tab shows
+  the connection state.
 - **Drops tab**: for 1 to 9 drops set the valve (SOL 1-6), the START time and the SIZE (valve open time), each with
   an INC / DEC delta. Camera trigger (OFF, ON with a time, or Bulb) and three flash triggers with times and deltas.
   The START button is grey when not connected, green when connected and shows ACTIVE while a sequence runs.
@@ -45,7 +49,8 @@ covered by that license (see [firmware/README.md](firmware/README.md)).
 - **Settings**: number of drops, Loop Mode, trigger pulse times, which triggers are enabled, sounds, theme (system,
   light or dark) and RESET to the defaults (asks for confirmation).
 - **About tab**: app version and, once connected, the firmware version of the controller; a note that the app is for
-  the V3 only and credits for the original author.
+  the V3 only and credits for the original author. The communication log (every message and connection event) can be
+  viewed and shared from here.
 
 ## Requirements
 
@@ -62,7 +67,13 @@ build.
 ./gradlew installDebug           # install on a connected device
 ./gradlew testDebugUnitTest      # JVM unit tests
 ./gradlew lintDebug              # Android lint
+./gradlew check                  # lint and JVM tests (as in CI)
+./gradlew buildApks              # debug and release APKs in build/dist/
 ```
+
+The release APK is signed when `keystore.properties` (git-ignored) or the `DROP_KEYSTORE_FILE`,
+`DROP_KEYSTORE_PASSWORD`, `DROP_KEY_ALIAS` and `DROP_KEY_PASSWORD` environment variables are set; otherwise it is
+unsigned. The debug build adds a simulated controller to the device list, so the app can be tried without hardware.
 
 On Windows use `.\gradlew.bat`.
 
@@ -72,12 +83,13 @@ On Windows use `.\gradlew.bat`.
 app/src/main/java/com/example/dropcontroller/
   config/      saved settings, drop data and presets
   data/        models: settings, drops, triggers, deltas, limits
-  logic/       plain Java: protocol encoder, timing, loop state machine
+  logic/       plain Java: protocol encoder, timing, loop state machine, device simulator, communication log
   fragments/   the tabs (Drops, Settings, Drain, Graph, About)
-  services/    Bluetooth connection and sequence runner
-  views/       custom views (graph, value and delta rows)
+  services/    Bluetooth connection (Classic and BLE) and sequence runner
+  views/       custom views (graph, value and delta rows, device picker)
 firmware/      Arduino sketch of the controller
-docs/          PROTOCOL.md (wire protocol), PLAN.md (work plan and status), NOTES.md (open questions)
+docs/          PROTOCOL.md (wire protocol), PLAN.md (work plan and status), NOTES.md (open questions), icon/
+.github/       CI workflow (build, lint and tests)
 ```
 
 ## Documentation

@@ -60,13 +60,13 @@ APK locations: `buildApks` puts the final files in `build/dist/` (the canonical 
 
 ### Running a single test
 - Single unit test class:
-  `./gradlew testDebugUnitTest --tests "com.example.dropcontroller.ExampleUnitTest"`
+  `./gradlew testDebugUnitTest --tests "com.example.dropcontroller.logic.SequenceTimingTest"`
 - Single unit test method:
-  `./gradlew testDebugUnitTest --tests "com.example.dropcontroller.ExampleUnitTest.addition_isCorrect"`
+  `./gradlew testDebugUnitTest --tests "com.example.dropcontroller.logic.SequenceTimingTest.triggerStop_addsPulseTime"`
 - Single instrumented test (needs a connected device/emulator):
   `./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.dropcontroller.ExampleInstrumentedTest#useAppContext`
 
-Unit tests for the model, storage and `logic/` classes live in `src/test` (JUnit4); `src/androidTest` only has the stock example. There is no mocking library or Robolectric; add dependencies via the version catalog if needed. `org.json:json` is a `testImplementation` dependency, because `org.json` is only a stub in JVM unit tests.
+Unit tests for the model, storage and `logic/` classes live in `src/test` (JUnit4); `src/androidTest` has the stock example and `LogDialogsSmokeTest` (not run yet). There is no mocking library or Robolectric; add dependencies via the version catalog if needed. `org.json:json` is a `testImplementation` dependency, because `org.json` is only a stub in JVM unit tests.
 
 ## Project Layout
 ```
@@ -143,7 +143,7 @@ app/src/main/res/              layout/, menu/, drawable/, values/, values-night/
 - Bluetooth thread inner-class fields use the `mm` prefix (`mmSocket`) per the Android sample; other fields have no prefix.
 - Resource IDs: snake_case with type prefix: `btn_`, `tv_`, `et_`, `sb_`, `rv_`, `nav_`.
 - Layouts: `activity_*`, `fragment_*`, `item_*`. Drawables: `ic_<name>_black_24dp`.
-- Test methods: `snake_case_describing_behavior` or `method_condition` (e.g. `addition_isCorrect`).
+- Test methods: `snake_case_describing_behavior` or `method_condition` (e.g. `triggerStop_addsPulseTime`).
 
 ### Android Patterns
 - Fragments use the `newInstance(...)` + `Bundle` args pattern; `onCreateView` inflates `R.layout.fragment_*`.

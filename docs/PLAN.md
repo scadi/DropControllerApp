@@ -16,7 +16,7 @@ Status legend: `[ ]` todo, `[x]` done.
   stage 9 (rotation, dark mode, 5+ presets) and stage 10 (export, move the file, import on a clean install, import twice).
   Ideas and open questions are collected in `docs/NOTES.md`.
 - Stage 11 (device simulator for testing without hardware) is implemented; only the manual pass on an emulator is left.
-  Follow-up review findings are tracked in `docs/REVIEW.md`.
+  The review findings of stage 11 were fixed (the review log was removed before the release).
 
 ## Decisions
 - Language stays Java 11.
@@ -507,7 +507,7 @@ API 30 and below, `strings.xml` for scanner failure reasons; `ByteQueueInputStre
 `PresetJson` `optInt` / `null` handling on Android and surrogate pairs in names; `PresetRepository.importAll`
 repeated reads and batched preference writes; Sounds and theme keys written inside every preset; `ToneGenerator`
 release; `dropViews` / `dropRows` cleanup; connection error toast on Graph and About; communication log dialog on
-rotation; accessibility of `GraphCanvasView` and the number-of-drops row; dead `Limits.MAX_STOP_MS`; import group in
+rotation; accessibility of `GraphCanvasView` and the number-of-drops row; import group in
 `DropControllerApp`; `ACCESS_FINE_LOCATION` requested lazily.
 
 ## Out of scope

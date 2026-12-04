@@ -22,9 +22,6 @@ public final class Limits {
     public static final int MAX_PULSE_MS = 999;
     public static final int MAX_WAIT_SECONDS = 999;
 
-    /** STOP times are 5 digit values on the wire. */
-    public static final int MAX_STOP_MS = 99999;
-
     /** The firmware caps trigger STOP times to this value. */
     public static final int MAX_TRIGGER_STOP_MS = 20000;
 
