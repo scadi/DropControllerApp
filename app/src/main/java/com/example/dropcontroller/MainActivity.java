@@ -92,8 +92,11 @@ public class MainActivity extends AppCompatActivity implements NavigationBarView
             limitHiddenTabs();
         }
 
-        // Call the method to check permissions immediately after creating the Activity
-        checkAndRequestBluetoothPermissions();
+        // Ask for the permissions only on a fresh start: after a rotation the system dialog may still be open, and
+        // asking again would stack a second request
+        if (savedInstanceState == null) {
+            checkAndRequestBluetoothPermissions();
+        }
 
     }
 
@@ -342,6 +345,10 @@ public class MainActivity extends AppCompatActivity implements NavigationBarView
                                            @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQUEST_BLUETOOTH_PERMISSIONS) {
+            if (grantResults.length == 0) {
+                // The request was cancelled (for example by a rotation): there is no answer to report
+                return;
+            }
             boolean allGranted = true;
             for (int result : grantResults) {
                 if (result != PackageManager.PERMISSION_GRANTED) {

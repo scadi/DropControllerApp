@@ -475,12 +475,16 @@ the Loop Page):
       executor. Close the socket outside that queue (a short watchdog on the main handler).
 
 Batch B, release and robustness:
-- [ ] 16.7 Manifest and backup: `uses-feature` `android.hardware.location` and `android.hardware.location.gps` with
-      `required="false"`; exclude `logs/` in `backup_rules.xml` and `data_extraction_rules.xml` (remove the `TODO`);
-      decide whether the last device is restored on a new phone. Check the merged manifest of `assembleRelease`.
-- [ ] 16.8 `MainActivity`: request Bluetooth permissions only when `savedInstanceState == null`; empty
-      `grantResults` means cancelled (no "granted" toast).
-- [ ] 16.9 `DropsFragment`: keep the overwrite confirmation dialog in a field and dismiss it in `onDestroyView`.
+- [x] 16.7 Manifest and backup: `uses-feature` `android.hardware.location` and `android.hardware.location.gps` with
+      `required="false"`; `logs/` excluded in `backup_rules.xml` and `data_extraction_rules.xml` (cloud backup and
+      device transfer; the `TODO` is gone). The merged manifest of `assembleRelease` contains both features.
+      Left open: whether the last device (a MAC address) should be restored on a new phone; it is currently backed up
+      with the shared preferences, and a stale address only makes the "last device" row point to a missing device.
+- [x] 16.8 `MainActivity`: Bluetooth permissions are requested only when `savedInstanceState == null`; empty
+      `grantResults` means cancelled (no "granted" toast). Android-only: manual check by rotating the phone while the
+      permission dialog is open.
+- [x] 16.9 `DropsFragment`: the overwrite confirmation dialog is kept in a field and dismissed in `onDestroyView`.
+      Android-only: manual check by rotating the phone while "Overwrite?" is shown (no leaked window in the log).
 - [x] 16.10 Small fixes, each with a JVM test where the code is plain Java: `PresetRepository.rename` for an unknown
       id; `ProtocolFileLog.clear()` creates `logs/`; a newline in a received payload; `getBondedDevices()` null;
       `cancelDiscovery()` in its own `try`; the `connected` event and state set before `thread.start()`;

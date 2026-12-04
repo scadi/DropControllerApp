@@ -83,6 +83,8 @@ public class DropsFragment extends Fragment {
     private Button saveButton;
     private Button loadButton;
     private AlertDialog dialog;
+    // The overwrite confirmation, shown above the save dialog
+    private AlertDialog overwriteDialog;
 
     // True while the views are filled from the model, so the change listeners do not write back
     private boolean binding;
@@ -185,6 +187,10 @@ public class DropsFragment extends Fragment {
     public void onDestroyView() {
         super.onDestroyView();
         // Avoid a leaked dialog window when the view is re-created (rotation)
+        if (overwriteDialog != null) {
+            overwriteDialog.dismiss();
+            overwriteDialog = null;
+        }
         if (dialog != null) {
             dialog.dismiss();
             dialog = null;
@@ -497,7 +503,12 @@ public class DropsFragment extends Fragment {
     }
 
     private void confirmOverwrite(@NonNull AlertDialog saveDialog, @NonNull Preset existing, @NonNull String name) {
-        AlertDialog overwriteDialog = new MaterialAlertDialogBuilder(requireContext())
+        // The save dialog stays behind it, so Cancel returns to the name field. It is kept in a field so that
+        // onDestroyView() can dismiss it (a leaked window on rotation otherwise)
+        if (overwriteDialog != null) {
+            overwriteDialog.dismiss();
+        }
+        overwriteDialog = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.preset_overwrite_title)
                 .setMessage(getString(R.string.preset_overwrite_message, existing.getName()))
                 .setPositiveButton(R.string.preset_overwrite, (d, which) -> {
@@ -508,7 +519,6 @@ public class DropsFragment extends Fragment {
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
-        // The save dialog stays behind it, so Cancel returns to the name field
         overwriteDialog.show();
     }
 
