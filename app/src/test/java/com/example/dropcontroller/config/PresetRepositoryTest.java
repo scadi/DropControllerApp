@@ -193,6 +193,17 @@ public class PresetRepositoryTest {
     }
 
     @Test
+    public void rename_unknownId_reportsNotFoundAndChangesNothing() {
+        repository.add("A", new AppSettings(), new SequenceData());
+
+        assertEquals(NameCheck.NOT_FOUND, repository.rename(99, "Ghost"));
+
+        assertNull(repository.findById(99));
+        assertNull(repository.findByName("Ghost"));
+        assertEquals(1, repository.getAll().size());
+    }
+
+    @Test
     public void rename_rejectsDuplicateEmptyAndTooLong_andChangesNothing() {
         repository.add("A", new AppSettings(), new SequenceData());
         Preset b = repository.add("B", new AppSettings(), new SequenceData());

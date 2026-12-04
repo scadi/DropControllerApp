@@ -109,14 +109,19 @@ public final class ProtocolFileLog {
         }
     }
 
-    /** Empties the file; it is created if it did not exist. */
+    /** Empties the file; it (and its directory) is created if it did not exist. */
     public boolean clear() {
         boolean cleared;
         synchronized (this) {
-            try (OutputStream ignored = new FileOutputStream(file, false)) {
-                cleared = true;
-            } catch (IOException e) {
+            File parent = file.getParentFile();
+            if (parent != null && !parent.exists() && !parent.mkdirs()) {
                 cleared = false;
+            } else {
+                try (OutputStream ignored = new FileOutputStream(file, false)) {
+                    cleared = true;
+                } catch (IOException e) {
+                    cleared = false;
+                }
             }
         }
         if (cleared) {
@@ -159,7 +164,8 @@ public final class ProtocolFileLog {
 
     // Must be called with "this" locked: it uses the shared SimpleDateFormat and rewrites the file
     private boolean append(@NonNull String line, long timestampMs) {
-        String entry = timeFormat.format(new Date(timestampMs)) + " " + line + "\n";
+        // One entry is one line: a line break inside a payload would look like two entries and break the rotation
+        String entry = timeFormat.format(new Date(timestampMs)) + " " + singleLine(line) + "\n";
         try {
             File parent = file.getParentFile();
             if (parent != null && !parent.exists() && !parent.mkdirs()) {
@@ -201,6 +207,11 @@ public final class ProtocolFileLog {
         try (OutputStream out = new FileOutputStream(file, false)) {
             out.write(bytes, keepFrom, bytes.length - keepFrom);
         }
+    }
+
+    @NonNull
+    private static String singleLine(@NonNull String text) {
+        return text.replace('\n', ' ').replace('\r', ' ');
     }
 
     @NonNull

@@ -481,10 +481,14 @@ Batch B, release and robustness:
 - [ ] 16.8 `MainActivity`: request Bluetooth permissions only when `savedInstanceState == null`; empty
       `grantResults` means cancelled (no "granted" toast).
 - [ ] 16.9 `DropsFragment`: keep the overwrite confirmation dialog in a field and dismiss it in `onDestroyView`.
-- [ ] 16.10 Small fixes, each with a JVM test where the code is plain Java: `PresetRepository.rename` for an unknown
+- [x] 16.10 Small fixes, each with a JVM test where the code is plain Java: `PresetRepository.rename` for an unknown
       id; `ProtocolFileLog.clear()` creates `logs/`; a newline in a received payload; `getBondedDevices()` null;
       `cancelDiscovery()` in its own `try`; the `connected` event and state set before `thread.start()`;
       `DeviceSimulator` on `S` must not reset the counters (the firmware does not).
+      Done, with JVM tests that failed first: `PresetRepository.rename` returns the new `NameCheck.NOT_FOUND` for an
+      unknown id; `ProtocolFileLog.clear()` creates `logs/`; a line break in a payload is replaced by a space;
+      `DeviceSimulator` keeps its counters on `S`. Android-only: `getBondedDevices()` null is an empty set,
+      `cancelDiscovery()` has its own `try`, the `connected` event and state are set before `thread.start()`.
 - [x] 16.11 RESET keeps the Sounds switch (decided by the user on 2026-12-02), like the theme and the last device.
       `AppSettings.resetToDefaults()` no longer sets Sounds; `DeltaTest.appSettings_resetToDefaults_keepsSoundsSwitch`
       failed before the fix; `AGENTS.md` says that Sounds and theme are kept by RESET.

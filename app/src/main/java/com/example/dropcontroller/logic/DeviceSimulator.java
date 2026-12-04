@@ -158,8 +158,8 @@ public final class DeviceSimulator {
                 handleValve(payload);
                 return NO_FINISH;
             case 'S':
-                // Any S... message starts a sequence (the firmware only uses it as a debug marker)
-                resetSequence();
+                // The firmware only uses S... as a debug marker (it marks the device as connected); the drop
+                // counter is reset after [EOD] only, so the data of an aborted attempt stays
                 connected = true;
                 return NO_FINISH;
             case 'N':

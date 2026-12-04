@@ -165,6 +165,29 @@ public class ProtocolFileLogTest {
     }
 
     @Test
+    public void clear_createsTheLogDirectoryWhenItIsMissing() throws Exception {
+        File file = new File(folder.getRoot(), "logs/protocol.log");
+        ProtocolFileLog log = new ProtocolFileLog(file);
+
+        assertTrue(log.clear());
+
+        assertTrue(file.exists());
+        assertEquals("", log.readAll());
+    }
+
+    @Test
+    public void newlineInAPayload_doesNotSplitTheEntry() throws Exception {
+        ProtocolFileLog log = new ProtocolFileLog(new File(folder.getRoot(), "protocol.log"));
+
+        assertTrue(log.received("A\nB\r\nC"));
+        assertTrue(log.sent("[HELLO]"));
+
+        String[] lines = log.readAll().split("\n");
+        assertEquals(2, lines.length);
+        assertTrue(lines[0].endsWith(" < [A B  C]"));
+    }
+
+    @Test
     public void rotation_dropsTheOldestWholeLines() throws Exception {
         File file = new File(folder.getRoot(), "protocol.log");
         ProtocolFileLog log = new ProtocolFileLog(file, 200);

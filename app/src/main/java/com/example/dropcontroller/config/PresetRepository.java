@@ -22,12 +22,14 @@ public class PresetRepository {
 
     public static final int MAX_NAME_LENGTH = 40;
 
-    /** Result of checking a preset name. */
+    /** Result of checking a preset name, or of renaming a preset. */
     public enum NameCheck {
         OK,
         EMPTY,
         TOO_LONG,
-        DUPLICATE
+        DUPLICATE,
+        /** Only from {@link #rename(int, String)}: there is no preset with this id. */
+        NOT_FOUND
     }
 
     /** Counts reported by {@link #importAll(List)}. */
@@ -171,8 +173,11 @@ public class PresetRepository {
      */
     @NonNull
     public NameCheck rename(int id, @NonNull String newName) {
+        if (!readIds().contains(id)) {
+            return NameCheck.NOT_FOUND;
+        }
         NameCheck check = checkName(newName, id);
-        if (check != NameCheck.OK || !readIds().contains(id)) {
+        if (check != NameCheck.OK) {
             return check;
         }
         store.storeString(nameKey(id), newName.trim());

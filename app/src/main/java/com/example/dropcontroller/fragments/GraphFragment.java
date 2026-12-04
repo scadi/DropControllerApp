@@ -353,6 +353,11 @@ public class GraphFragment extends Fragment {
             case TOO_LONG:
                 card.renameLayout.setError(getString(R.string.preset_name_too_long, PresetRepository.MAX_NAME_LENGTH));
                 return false;
+            case NOT_FOUND:
+                // The preset was deleted meanwhile: close the edit and show the current list
+                cancelEdit();
+                rebuildPresetList();
+                return true;
             default:
                 card.renameLayout.setError(getString(R.string.preset_name_duplicate));
                 return false;

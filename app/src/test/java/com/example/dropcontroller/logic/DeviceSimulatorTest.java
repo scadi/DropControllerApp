@@ -192,6 +192,23 @@ public class DeviceSimulatorTest {
     }
 
     @Test
+    public void sequenceMarker_doesNotForgetTheDropsOfAnAbortedAttempt() {
+        AppSettings settings = new AppSettings();
+        List<String> sequence = ProtocolEncoder.encodeSequence(1, settings, new SequenceData());
+        // An attempt that broke off before [EOD]: the marker, the count and the first drop only
+        DeviceSimulator simulator = new DeviceSimulator();
+        simulator.feed(sequence.get(0));
+        simulator.feed(sequence.get(1));
+        simulator.feed(sequence.get(2));
+
+        // The firmware does not reset its drop counter on [S...], so the next complete attempt is rejected
+        DeviceSimulator.Result result = feedAll(simulator, sequence);
+
+        assertFalse(result.wasSequenceAccepted());
+        assertEquals(0, result.getFinishDelayMs());
+    }
+
+    @Test
     public void reset_forgetsValvesAndConnection() {
         DeviceSimulator simulator = new DeviceSimulator();
         simulator.feed("[HELLO]");

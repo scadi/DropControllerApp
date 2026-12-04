@@ -159,7 +159,9 @@ public class BluetoothHelper {
             return Collections.emptySet();
         }
         try {
-            return bluetoothAdapter.getBondedDevices();
+            Set<BluetoothDevice> bonded = bluetoothAdapter.getBondedDevices();
+            // The framework may return null when the Bluetooth service is not reachable
+            return bonded != null ? bonded : Collections.emptySet();
         } catch (SecurityException e) {
             Log.w(TAG, "Missing Bluetooth permission", e);
             notifyError(R.string.bt_permission_missing);
@@ -458,8 +460,13 @@ public class BluetoothHelper {
 
             long startedAt = SystemClock.elapsedRealtime();
             try {
-                // Always cancel discovery because it will slow down a connection
+                // Always cancel discovery because it will slow down a connection. A failure here is not a reason
+                // to give up: the connection may still work
                 bluetoothAdapter.cancelDiscovery();
+            } catch (SecurityException e) {
+                Log.w(TAG, "Could not cancel discovery", e);
+            }
+            try {
                 // Blocks until the connection succeeds or throws an exception
                 socket.connect();
             } catch (IOException | SecurityException e) {
@@ -648,9 +655,11 @@ public class BluetoothHelper {
             return;
         }
         connectedThread = thread;
-        thread.start();
+        // The state and the event come first: the reader thread may deliver the first message (and a lost
+        // connection) right after it starts, and the log and the listeners must see "connected" before that
         recordEvent("connected");
         setState(State.CONNECTED);
+        thread.start();
     }
 
     private synchronized void connectionFailed(@NonNull ConnectThread caller, @NonNull String reason) {
