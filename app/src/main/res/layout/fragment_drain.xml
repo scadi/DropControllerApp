@@ -24,6 +24,21 @@
                 android:textColor="?attr/colorOnSurfaceVariant" />
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Shown while a valve may be open and the link is gone, or while a sequence blocks the valves -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_drain_warning"
+            style="@style/Widget.DropController.Card"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tv_drain_warning"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="16dp"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:textColor="?attr/colorError" />
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- One switch per valve, added by DrainFragment -->
         <com.google.android.material.card.MaterialCardView style="@style/Widget.DropController.Card">
 

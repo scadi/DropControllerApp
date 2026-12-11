@@ -72,6 +72,11 @@
     <string name="drain_hint">Open a valve to drain it. All valves are closed when you leave this tab.</string>
     <string name="drain_valve">Valve %1$d</string>
     <string name="drain_close_all">CLOSE ALL</string>
+    <string name="drain_warning_link_lost">The connection was lost while a valve was open. Valve %1$s may still be open. Reconnect and press CLOSE ALL, or switch the device off.</string>
+    <string name="drain_warning_reconnected">Valve %1$s may still be open. Press CLOSE ALL.</string>
+    <string name="drain_sequence_running">A sequence is running. The valves cannot be changed until it ends.</string>
+    <string name="valve_open_dialog_title">Valve may still be open</string>
+    <string name="valve_open_dialog_message">The connection was lost while a drain valve was open. Valve %1$s may still be open, because the device does not close it by itself. Reconnect and press CLOSE ALL on the Drain tab, or switch the device off.</string>
 
     <!-- About tab -->
     <string name="about_app_version">App version: %1$s</string>
@@ -135,7 +140,6 @@
     <string name="settings_chip_flash1">Flash trigger 1</string>
     <string name="settings_chip_flash2">Flash trigger 2</string>
     <string name="settings_chip_flash3">Flash trigger 3</string>
-    <string name="settings_chip_bulb">Camera Bulb mode</string>
 
     <string name="settings_sounds">Sounds</string>
     <string name="settings_theme">Theme</string>

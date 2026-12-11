@@ -27,6 +27,7 @@ import com.example.dropcontroller.logic.BluetoothTransport;
 import com.example.dropcontroller.logic.DeviceMessage;
 import com.example.dropcontroller.logic.DeviceSimulator;
 import com.example.dropcontroller.logic.MessageFramer;
+import com.example.dropcontroller.logic.OpenValveTracker;
 import com.example.dropcontroller.logic.ProtocolEncoder;
 import com.example.dropcontroller.logic.ProtocolFileLog;
 
@@ -74,6 +75,17 @@ public class BluetoothHelper {
 
         default void onError(@StringRes int messageResId) {
         }
+
+        /**
+         * The link is gone while a drain valve may still be open (the firmware never closes it by itself). The
+         * message to the user is kept by {@link #getOpenValveTracker()}.
+         */
+        default void onValvesMayBeOpen(@NonNull List<Integer> valves) {
+        }
+
+        /** A drain valve was marked open or closed in {@link #getOpenValveTracker()} (a write went through). */
+        default void onOpenValvesChanged() {
+        }
     }
 
     private final Context appContext;
@@ -86,6 +98,8 @@ public class BluetoothHelper {
     // a single thread keeps the entries in the order they were recorded
     private final ExecutorService fileLogExecutor = Executors.newSingleThreadExecutor();
     private final boolean simulatorAllowed;
+    private final OpenValveTracker openValveTracker = new OpenValveTracker();
+
 
     private volatile State state = State.DISCONNECTED;
     // Incremented by disconnect() so that queued paced writes of an old connection are abandoned
@@ -137,6 +151,15 @@ public class BluetoothHelper {
     @NonNull
     public ProtocolFileLog getProtocolFileLog() {
         return protocolFileLog;
+    }
+
+    /**
+     * @return the drain valves that may be open. The firmware keeps a drain valve open until it is told to close it,
+     * whatever happens to the link, so this outlives the Drain tab and the connection.
+     */
+    @NonNull
+    public OpenValveTracker getOpenValveTracker() {
+        return openValveTracker;
     }
 
     // ----------------------------------------------------
@@ -332,17 +355,24 @@ public class BluetoothHelper {
         connectedThread = null;
         cancelThreads();
         if (closing != null) {
-            // Send BYE after any queued writes, then close the socket
+            // Send BYE after any queued writes, then close the socket. The firmware does not close a drain valve on
+            // [BYE], so a valve that may be open is closed first
             try {
                 writeExecutor.execute(() -> {
+                    if (openValveTracker.mayBeOpen()) {
+                        closing.write(ProtocolEncoder.allValvesClose().getBytes(StandardCharsets.US_ASCII));
+                    }
                     closing.write(ProtocolEncoder.bye().getBytes(StandardCharsets.US_ASCII));
                     // Recorded after [BYE] so the file log reads in the order things happened
                     recordEvent("disconnected by the app");
                     closing.cancel();
+                    // Only if the close command did not get through
+                    valvesLeftOpen();
                 });
             } catch (RejectedExecutionException e) {
                 recordEvent("disconnected by the app");
                 closing.cancel();
+                valvesLeftOpen();
             }
         }
         setState(State.DISCONNECTED);
@@ -357,9 +387,29 @@ public class BluetoothHelper {
             connectThread = null;
         }
         if (connectedThread != null) {
+            // Replaced by a new connection: nothing was sent to the old device
             connectedThread.cancel();
             connectedThread = null;
+            valvesLeftOpen();
         }
+    }
+
+    /**
+     * Records that the link is gone and, if a drain valve may still be open, tells the listeners (the message to the
+     * user stays in the {@link OpenValveTracker}). Can be called from any thread.
+     */
+    private void valvesLeftOpen() {
+        openValveTracker.onLinkLost();
+        List<Integer> valves = openValveTracker.getOpenValves();
+        if (valves.isEmpty()) {
+            return;
+        }
+        recordEvent("link gone with a valve possibly open: " + valves);
+        mainHandler.post(() -> {
+            for (Listener listener : listeners) {
+                listener.onValvesMayBeOpen(valves);
+            }
+        });
     }
 
     // ----------------------------------------------------
@@ -566,7 +616,15 @@ public class BluetoothHelper {
             try {
                 mmOutStream.write(bytes);
                 mmOutStream.flush();
-                recordSent(new String(bytes, StandardCharsets.US_ASCII));
+                String message = new String(bytes, StandardCharsets.US_ASCII);
+                if (openValveTracker.onMessageWritten(message)) {
+                    mainHandler.post(() -> {
+                        for (Listener listener : listeners) {
+                            listener.onOpenValvesChanged();
+                        }
+                    });
+                }
+                recordSent(message);
             } catch (IOException e) {
                 Log.w(TAG, "Write failed", e);
                 recordEvent("write failed: " + e.getMessage());
@@ -680,6 +738,7 @@ public class BluetoothHelper {
         writeGeneration++;
         caller.cancel();
         recordEvent("connection lost: " + reason);
+        valvesLeftOpen();
         setState(State.DISCONNECTED);
         notifyError(R.string.bt_connection_lost);
     }

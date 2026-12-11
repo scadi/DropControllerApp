@@ -175,7 +175,7 @@ Steps:
   - Settings: the pulse time fields have the camera / flash icon as the start icon and the short hint "Time (ms)"; the
     trigger enable chips show the camera icon and the flash icon with its number (no check mark, the checked state is
     the chip color). The Bulb chip (camera Bulb mode, available while the camera trigger is enabled) stays in the same
-    group and shows a light bulb icon (`ic_bulb_*`).
+    group and shows the text "Bulb" (no icon).
 - [ ] Run `./gradlew assembleDebug lintDebug testDebugUnitTest` after each step; manual pass on a device
       (rotation, dark mode, 9 drops scrolling, keyboard Done). The commands pass; the device pass is left.
 
@@ -458,13 +458,22 @@ the Loop Page):
       density|smallestScreenSize` to `configChanges`; `launchMode="singleTop"` or a disabled START button after the
       first tap (two pages can open); `onSendSequence` tells "sequence already running" apart from "not connected".
       Files: `LoopActivity`, `DropsFragment.java:427`, manifest.
-- [ ] 16.3 Drain tab and open valves (the one real valve hazard, table row 5):
-      - keep "a valve may be open" in shared state (for example in `DeviceSession` or a small `logic/` class with a JVM
-        test), not in the fragment: set when `[O<v>1]` is sent, cleared when `[O<v>0]` / `[OX]` was written;
-      - when the link is lost while it is set, tell the user (dialog or persistent message: "Valve N may still be
-        open. Reconnect and press CLOSE ALL, or switch the device off"); do not clear the switches silently;
-      - the switches and CLOSE ALL are disabled while `SequenceRunner.isActive()` (drain commands are lost then);
-      - `[OX]` in `onPause` stays (it is cheap and the link is up); it is not a fix for the hazard.
+- [x] 16.3 Drain tab and open valves (the one real valve hazard, table row 5):
+      - `logic/OpenValveTracker` (plain Java, `OpenValveTrackerTest`, 14 new tests; written first, red, then green)
+        keeps the valves that may be open: marked when `[O<v>1]` was written, cleared by `[O<v>0]` / `[OX]`. It is owned
+        by `BluetoothHelper` (`getOpenValveTracker()`), so it outlives the Drain tab and the connection;
+      - a lost link keeps the marks: `BluetoothHelper.valvesLeftOpen()` raises one notice, `MainActivity` shows a dialog
+        ("Valve N may still be open ...") and the Drain tab shows a warning card and keeps the switches on until a close
+        command was written; the switches no longer clear silently;
+      - the switches and CLOSE ALL are disabled while `SequenceRunner.isActive()`, with a hint card; `onPause` sends
+        `[OX]` only when no sequence runs (it would be thrown away then);
+      - `[OX]` in `onPause` stays.
+      Beyond the wording above (decide if you want it kept): `BluetoothHelper.disconnect()` writes `[OX]` before `[BYE]`
+      when a valve may be open (an existing message, no format change); and replacing a connection by a new `connect*`
+      also counts as a lost link for the notice.
+      Android-only parts (manual check, with 14.11 / 16.13): open a valve, switch the device off, see the dialog and
+      the warning on the Drain tab; reconnect, press CLOSE ALL, the warning goes; start a sequence, the Drain tab is
+      locked and shows the hint.
       Whether to send `[OX]` after every connect is question 16.14.
 - [ ] 16.4 Failed write: `ConnectedThread.write` reports success; `sendAll` stops at the first failure and tells
       `SequenceRunner`, which ends the sequence with an error instead of waiting for `[FTS]`. Keep the decision in a

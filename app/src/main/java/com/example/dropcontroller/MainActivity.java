@@ -7,6 +7,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.text.Spannable;
 import android.text.SpannableString;
+import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
 import android.view.MenuItem;
 import android.view.View;
@@ -17,6 +18,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -31,10 +33,12 @@ import com.example.dropcontroller.fragments.DrainFragment;
 import com.example.dropcontroller.fragments.DropsFragment;
 import com.example.dropcontroller.fragments.GraphFragment;
 import com.example.dropcontroller.fragments.SettingsFragment;
+import com.example.dropcontroller.logic.OpenValveTracker;
 import com.example.dropcontroller.services.BluetoothHelper;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.navigation.NavigationBarView;
 
 import java.util.ArrayList;
@@ -59,7 +63,15 @@ public class MainActivity extends AppCompatActivity implements NavigationBarView
             updateSettingsTabLabel();
             updateConnectionIndicator();
         }
+
+        @Override
+        public void onValvesMayBeOpen(@NonNull List<Integer> valves) {
+            showValveNoticeIfNeeded();
+        }
     };
+
+    // The notice about a drain valve that may still be open
+    private AlertDialog valveDialog;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -178,6 +190,26 @@ public class MainActivity extends AppCompatActivity implements NavigationBarView
         bluetoothHelper.addListener(bluetoothListener);
         updateSettingsTabLabel();
         updateConnectionIndicator();
+        // The link may have been lost while the app was in the background
+        showValveNoticeIfNeeded();
+    }
+
+    // Tells the user once that a drain valve may still be open after the link was lost (docs/NOTES.md, row 5)
+    private void showValveNoticeIfNeeded() {
+        OpenValveTracker tracker = bluetoothHelper.getOpenValveTracker();
+        if (!tracker.isLostWithOpenValves() || !tracker.takeLossNotice()) {
+            return;
+        }
+        if (valveDialog != null) {
+            valveDialog.dismiss();
+        }
+        String valves = TextUtils.join(", ", tracker.getOpenValves());
+        valveDialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.valve_open_dialog_title)
+                .setMessage(getString(R.string.valve_open_dialog_message, valves))
+                .setPositiveButton(android.R.string.ok, null)
+                .create();
+        valveDialog.show();
     }
 
     @Override
@@ -206,6 +238,10 @@ public class MainActivity extends AppCompatActivity implements NavigationBarView
     @Override
     protected void onDestroy() {
         logDialogs.release();
+        if (valveDialog != null) {
+            valveDialog.dismiss();
+            valveDialog = null;
+        }
         super.onDestroy();
         // Close the connection only when the app is really finishing (not on rotation)
         if (isFinishing()) {
